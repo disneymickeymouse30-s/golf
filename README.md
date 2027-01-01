@@ -75,6 +75,7 @@ npm run build   # 型を調べて、index.html と docs/index.html を作る
 
 | 場所 | 中身 |
 | --- | --- |
+| `icons/` | ホーム画面のアイコン。`node tools/icon.mjs` で、ゲームのパグから作り直せる |
 | `game.html` | 開発用の入口。**直すのはこちら**で、`index.html` は完成品なので直接は直さない |
 | `src/core` | 弾道、地形、コース、ルール。画面に関わらない計算だけ |
 | `src/game` | 1打の流れ、ラウンドの進行、記録、大会のライバル |

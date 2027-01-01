@@ -1,4 +1,4 @@
-import { copyFileSync, renameSync } from 'node:fs';
+import { copyFileSync, cpSync, renameSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
@@ -7,9 +7,20 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 const place = (): Plugin => ({
   name: 'place',
   apply: 'build',
+  // ホーム画面のアイコン。埋めこまず、となりのファイルを指す
+  transformIndexHtml: {
+    order: 'post',
+    handler: () => [
+      { tag: 'link', attrs: { rel: 'apple-touch-icon', sizes: '180x180', href: 'icons/apple-touch-icon.png' }, injectTo: 'head' },
+      { tag: 'link', attrs: { rel: 'manifest', href: 'manifest.webmanifest' }, injectTo: 'head' },
+      { tag: 'meta', attrs: { name: 'apple-mobile-web-app-title', content: 'ぬいパグゴルフ' }, injectTo: 'head' },
+    ],
+  },
   closeBundle() {
     renameSync('docs/game.html', 'docs/index.html');
     copyFileSync('docs/index.html', 'index.html');
+    cpSync('icons', 'docs/icons', { recursive: true });
+    copyFileSync('manifest.webmanifest', 'docs/manifest.webmanifest');
   },
 });
 
