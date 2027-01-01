@@ -269,6 +269,9 @@ export function buildScenery(t: Terrain, pal: Palette, farHeight: (x: number, z:
     const z = t.z0 + fr() * (t.nz - 1) * CELL;
     const d = t.distFairway(x, z);
     if (d < 3 || d > 24 || t.distOut(x, z) > -2 || t.distGreen(x, z) < 5 || t.distWater(x, z) < 2 || t.distBunker(x, z) < 2) continue;
+    // ティーのまわりと、打ち出していく道すじには生やさない（パグや狙いの線を隠さないように）
+    const ahead = t.tee.z - z;
+    if (Math.hypot(x - t.tee.x, ahead) < 16 || (ahead > 0 && ahead < 50 && Math.abs(x - t.tee.x) < 6)) continue;
     for (let k = 0; k < 2 + Math.floor(fr() * 3); k++) {
       const fx = x + (fr() - 0.5) * 2.4;
       const fz = z + (fr() - 0.5) * 2.4;
@@ -285,7 +288,7 @@ export function buildScenery(t: Terrain, pal: Palette, farHeight: (x: number, z:
     { g: cyl(0.03, 0.03, 0.07, 5), c: 0x5a4640, at: [0.05, 0.487, 0], rot: [0.35, 0, 0] },
     { g: cyl(0.03, 0.03, 0.07, 5), c: 0x5a4640, at: [-0.05, 0.487, 0], rot: [0.35, 0, 0] },
   ]);
-  const flowers = new THREE.InstancedMesh(flowerGeo, feltMaterial({ vertexColors: true, tintAttr: true, grain: 0.1, rim: 0.3 }), flowerM.length);
+  const flowers = new THREE.InstancedMesh(flowerGeo, feltMaterial({ vertexColors: true, tintAttr: true, grain: 0.1, rim: 0.3, seeThrough: true }), flowerM.length);
   flowerM.forEach((m, i) => {
     flowers.setMatrixAt(i, m);
     flowers.setColorAt(i, flowerC[i]!);

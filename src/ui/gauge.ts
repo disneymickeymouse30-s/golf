@@ -89,7 +89,13 @@ export class TailGauge {
     const g = c.getContext('2d')!;
     g.scale(this.dpr, this.dpr);
     const rng = makeRng(9);
-    const mix = (k: number): string => `color-mix(in srgb, ${this.coat}, ${k > 0 ? '#fff' : '#3a2016'} ${Math.round(Math.abs(k) * 100)}%)`;
+    const rgb = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    const coat = rgb(this.coat);
+    /** 毛色を、プラスなら白へ、マイナスなら焦げ茶へ寄せる */
+    const mix = (k: number): string => {
+      const to = rgb(k > 0 ? '#ffffff' : '#3a2016');
+      return `rgb(${coat.map((v, i) => Math.round(v + (to[i]! - v) * Math.abs(k))).join()})`;
+    };
 
     // 下敷きの丸い布
     g.save();

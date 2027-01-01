@@ -40,10 +40,10 @@ export function nextWind(w: Wind, seed: number): Wind {
   return { yaw: w.yaw + (rng() - 0.5) * 0.5, speed: Math.min(speed, 10) };
 }
 
-const droppable = (s: Surface): boolean =>
-  s === 'fairway' || s === 'rough' || s === 'fringe' || s === 'deep' || s === 'tee';
+/** 打ち直す場所の選びやすさ。数字の分（m）だけ遠くても、小さい方の芝を選ぶ */
+const DROP: Partial<Record<Surface, number>> = { fairway: 0, fringe: 0, tee: 0, rough: 8, deep: 30 };
 
-/** 池に入ったときに打ち直す場所: 入る直前の地点から、打った場所の方へ戻って平らな所を探す */
+/** 池に入ったときに打ち直す場所: 入る直前の地点から、打った場所の方へ戻って、平らで打ちやすい所を探す */
 export function dropPoint(terrain: Terrain, from: { x: number; z: number }, r: ShotResult): { x: number; z: number } {
   const entry = findEntry(terrain, r) ?? r.lastSafe;
   const dx = from.x - entry.x;
@@ -52,17 +52,23 @@ export function dropPoint(terrain: Terrain, from: { x: number; z: number }, r: S
   if (d < 1) return { x: from.x, z: from.z };
   const ux = dx / d;
   const uz = dz / d;
-  for (let s = 0.5; s < d; s += 0.5) {
-    for (const side of [0, 2, -2, 4, -4]) {
+  let best = { x: from.x, z: from.z };
+  let cost = Infinity;
+  for (let s = 0.5; s < d && s < cost; s += 0.5) {
+    for (const side of [0, 2, -2, 4, -4, 7, -7]) {
       const x = entry.x + ux * s - uz * side;
       const z = entry.z + uz * s + ux * side;
-      if (!droppable(terrain.surface(x, z)) || terrain.distWater(x, z) < 1.6) continue;
+      const rank = DROP[terrain.surface(x, z)];
+      if (rank === undefined) continue;
+      const c = s + Math.abs(side) * 0.5 + rank;
+      if (c >= cost || terrain.distWater(x, z) < 1.6) continue;
       const g = terrain.sample(x, z);
       if (Math.hypot(g.gx, g.gz) > 0.2) continue;
-      return { x, z };
+      cost = c;
+      best = { x, z };
     }
   }
-  return { x: from.x, z: from.z };
+  return best;
 }
 
 /** 軌跡が最後に池の縁をまたいだ地点 */

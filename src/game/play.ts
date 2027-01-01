@@ -395,6 +395,11 @@ export class Play implements Control {
     );
   }
 
+  /** 画面が裏に回ったら、ゲージを止めて構えに戻す */
+  away(): void {
+    if (this.phase === 'swing') this.toAim();
+  }
+
   settingsChanged(): void {
     if (!this.app.store.data.settings.caddie) this.app.hud.caddie(null);
   }

@@ -59,6 +59,8 @@ export const HOLES: readonly HoleDef[] = [
       [3, 114, 11],
       [3, 124, 13],
     ],
+    // 池に入れたときに打ち直す、手前の小さな芝
+    fairwayAdd: [{ k: 'ellipse', x: 0, f: 26, rx: 10, rf: 6.5 }],
     green: { k: 'ellipse', x: 2, f: 137, rx: 14, rf: 10.5 },
     greenCenter: [2, 137],
     greenLift: 0.7,

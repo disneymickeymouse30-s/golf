@@ -54,6 +54,7 @@ export class App {
   private toasts: [string, string][] = [];
   private toastOn = false;
   private last = 0;
+  private sized = false;
   private dressed = '';
 
   constructor(private readonly root: HTMLElement, carried: unknown) {
@@ -148,10 +149,21 @@ export class App {
       if (press && a instanceof HTMLButtonElement && this.root.classList.contains('keys-on')) return;
       if (this.control?.key?.(e, stamp(e))) e.preventDefault();
     });
-    window.addEventListener('resize', () => this.resize());
+    // 文字入力のキーボードなどで画面がずれたら、元にもどす（clip が使えない古いブラウザのため）
+    const home = (): void => {
+      this.root.scrollTop = this.root.scrollLeft = 0;
+      if (!(document.activeElement instanceof HTMLInputElement)) window.scrollTo(0, 0);
+    };
+    this.root.addEventListener('scroll', home);
+    window.addEventListener('focusout', () => window.setTimeout(home, 60));
+    // 大きさの変化は、つぎのコマの頭でまとめて反映する（途中で絵が消えて、ちらつかないように）
+    window.addEventListener('resize', () => (this.sized = true));
+    new ResizeObserver(() => (this.sized = true)).observe(this.root);
     document.addEventListener('visibilitychange', () => {
       this.audio.sleep(document.hidden);
-      if (document.hidden) this.store.flush();
+      if (!document.hidden) return;
+      this.play?.away();
+      this.store.flush();
     });
     window.addEventListener('pagehide', () => this.store.flush());
     this.canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
@@ -385,9 +397,23 @@ export class App {
   // --- 毎フレーム ---
 
   start(): void {
+    // 1秒に120コマの端末では2コマに1回だけ動かして、スマホの発熱と電池の減りをおさえる
+    const saver = matchMedia('(pointer: coarse)').matches;
+    let gap = 1 / 60;
+    let before = 0;
+    let n = 0;
     const tick = (now: number): void => {
       requestAnimationFrame(tick);
       const t = now / 1000;
+      if (saver) {
+        if (before && t > before && t - before < 0.05) gap += (t - before - gap) * 0.05;
+        before = t;
+        if (++n % Math.max(1, Math.floor(1 / 60 / gap + 0.15)) !== 0) return;
+      }
+      if (this.sized) {
+        this.sized = false;
+        this.resize();
+      }
       const dt = this.last ? Math.min(0.25, Math.max(0, t - this.last)) : 1 / 60;
       this.last = t;
       const v = this.stage.rig.view;
