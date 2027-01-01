@@ -1068,13 +1068,14 @@ export class Play implements Control {
       let hint = 'タップ！';
       if (this.phase === 'swing') hint = ph === 'up' || ph === 'fall' ? (this.need !== null && this.need <= 1 ? '旗で！' : 'つよさで！') : 'ハートで！';
       if (this.phase === 'swing' && app.store.data.settings.autoHit && ph !== 'up' && ph !== 'fall') hint = 'おまかせ';
-      app.hud.gauge.draw(this.phase === 'swing' ? this.swing : null, now, hint);
+      app.hud.gauge.draw(this.phase === 'swing' ? this.swing : null, now, hint, this.coach > 0);
     }
 
     // 風と地図
     const v = st.rig.view;
     const face = v.k === 'map' ? st.rig.mapYaw : v.k === 'address' || v.k === 'flight' ? v.yaw : this.yaw;
-    app.hud.setWind(this.s.wind.speed, this.s.wind.yaw, face);
+    // 飛んでいるあいだは、打ったときの風のまま
+    app.hud.setWind(st.wind.speed, st.wind.yaw, face);
     if (this.phase === 'aim' && this.s.ball) {
       const h = st.aim?.hoop ?? null;
       app.hud.mini.draw(this.s.ball, st.rig.pin, h, this.club === PUTTER ? null : this.yaw, st.putt);

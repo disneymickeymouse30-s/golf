@@ -7,7 +7,7 @@ export async function open({ w = 390, h = 844, dpr = 1, touch = true, save = nul
   let server = null;
   let base = url;
   if (!base) {
-    server = await createServer({ configFile: false, root: process.cwd(), base: './', server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error', optimizeDeps: { include: ['three'] } });
+    server = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname, base: './', server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error', optimizeDeps: { include: ['three'] } });
     await server.listen();
     base = server.resolvedUrls.local[0];
   }
@@ -19,7 +19,7 @@ export async function open({ w = 390, h = 844, dpr = 1, touch = true, save = nul
   page.on('pageerror', (e) => logs.push(`[pageerror] ${String(e.stack).slice(0, 1200)}`));
   if (save) await ctx.addInitScript((d) => { if (!sessionStorage.getItem('set')) { localStorage.setItem('nuipug-golf', JSON.stringify(d)); sessionStorage.setItem('set', '1'); } }, save);
   await page.goto(base);
-  await page.waitForFunction(() => window.app, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.app, null, { timeout: 20000 });
   await page.evaluate(({ quality, freeze }) => {
     const app = window.app;
     app.stage.auto = false;

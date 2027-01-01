@@ -246,8 +246,8 @@ export class TailGauge {
     return c;
   }
 
-  /** いまの状態を描く。swing が無いときは構えの表示 */
-  draw(swing: Swing | null, time: number, hint: string): void {
+  /** いまの状態を描く。swing が無いときは構えの表示。coach のあいだは、案内の文字を大きく出す */
+  draw(swing: Swing | null, time: number, hint: string, coach = false): void {
     const g = this.g;
     if (!this.base) this.base = this.paint();
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -262,10 +262,11 @@ export class TailGauge {
     g.drawImage(this.base, 0, 0, W, H);
 
     const { full, unit, need, treat } = this.info;
-    // 縫い目のように伸びる糸
+    // 縫い目のように伸びる糸。つけねのハートには重ねない
     const fill = phase === 'up' || phase === 'fall' ? pos : active ? swing!.power : 0;
-    if (fill > 0.005) {
-      this.path(g, 0, fill);
+    const root = this.sweet + 0.012;
+    if (fill > root) {
+      this.path(g, root, fill);
       g.lineCap = 'butt';
       g.strokeStyle = treat ? '#f0a52e' : '#ef5b4c';
       g.lineWidth = 8;
@@ -355,19 +356,20 @@ export class TailGauge {
     const show = active ? fill : 1;
     const v = full * show;
     const num = unit === 'm' && v < 10 ? v.toFixed(1) : String(Math.round(v));
-    g.font = '30px "Mochiy Pop One", "Hiragino Maru Gothic ProN", sans-serif';
+    const numY = coach ? CY - 3 : CY + 9;
+    g.font = `${coach ? 23 : 30}px "Mochiy Pop One", "Hiragino Maru Gothic ProN", sans-serif`;
     const wNum = g.measureText(num).width;
-    g.fillText(num, CX - 6, CY + 9);
-    g.font = '15px "Mochiy Pop One", "Hiragino Maru Gothic ProN", sans-serif';
+    g.fillText(num, CX - 6, numY);
+    g.font = `${coach ? 13 : 15}px "Mochiy Pop One", "Hiragino Maru Gothic ProN", sans-serif`;
     g.textAlign = 'left';
-    g.fillText(unit, CX - 6 + wNum / 2 + 2, CY + 9);
+    g.fillText(unit, CX - 6 + wNum / 2 + 2, numY);
     g.textAlign = 'center';
     if (hint) {
-      const beat = active ? 1 : 1 + 0.045 * Math.sin(time * 4.2);
+      const beat = active && !coach ? 1 : 1 + 0.045 * Math.sin(time * (active ? 11 : 4.2));
       g.save();
-      g.translate(CX, CY + 27);
+      g.translate(CX, CY + (coach ? 24 : 27));
       g.scale(beat, beat);
-      g.font = '12.5px "Mochiy Pop One", "Hiragino Maru Gothic ProN", sans-serif';
+      g.font = `${coach ? 19 : 12.5}px "Mochiy Pop One", "Hiragino Maru Gothic ProN", sans-serif`;
       g.fillStyle = '#d8503f';
       g.fillText(hint, 0, 0);
       g.restore();
@@ -375,7 +377,7 @@ export class TailGauge {
     if (treat) {
       g.font = '11px "Mochiy Pop One", sans-serif';
       g.fillStyle = '#c07a12';
-      g.fillText('おやつ', CX, CY - 21);
+      g.fillText('おやつ', CX, CY - (coach ? 27 : 21));
     }
   }
 }

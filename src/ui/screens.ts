@@ -119,7 +119,7 @@ function choices<T>(list: readonly { v: T; name: string; sub?: string; off?: boo
   return box;
 }
 
-const NAMES = ['もなか', 'あずき', 'きなこ', 'ごまちゃん'];
+const NAMES = ['もなか', 'あずき', 'さくら', 'よもぎ'];
 const MULTI_LOOKS = [
   { coat: 'fawn', hat: 'visor', wear: 'argyle' },
   { coat: 'black', hat: 'visor', wear: 'argyle' },
@@ -510,8 +510,6 @@ export function settingsScreen(app: App, full = true): Promise<void> {
         s.quality = v;
         commit();
       }, '画質'),
-      h('div', { style: 'height:16px' }),
-      btn('とじる', 'coral.wide', () => done(), { 'data-back': '1' }),
     );
     if (full) {
       const wipe = btn('記録をすべて消す', 'cream.small.wide', () => {
@@ -525,8 +523,9 @@ export function settingsScreen(app: App, full = true): Promise<void> {
         wipe.dataset.sure = '1';
         wipe.textContent = 'ほんとうに消す？ もういちど押すと消えます';
       });
-      add(sheet, h('div', { style: 'height:12px' }), wipe, h('p.sub.center', { style: 'margin-top:12px;font-size:12px;line-height:1.6' }, 'ぬいパグゴルフ — オリジナルのゴルフゲームです。フォント: Mochiy Pop One / Zen Maru Gothic (SIL OFL 1.1)、3D描画: three.js (MIT)'));
+      add(sheet, h('div', { style: 'height:18px' }), wipe, h('p.sub.center', { style: 'margin-top:12px;font-size:12px;line-height:1.6' }, 'ぬいパグゴルフ — オリジナルのゴルフゲームです。フォント: Mochiy Pop One / Zen Maru Gothic (SIL OFL 1.1)、3D描画: three.js (MIT)'));
     }
+    add(sheet, h('div.foot', { style: 'padding-top:16px' }, btn('とじる', 'coral.wide', () => done(), { 'data-back': '1' })));
     return h('div.screen.dim', { style: 'z-index:5' }, sheet);
   });
 }
@@ -551,8 +550,7 @@ export function howScreen(app: App): Promise<void> {
       h('h3', 'おやつショット'),
       h('p', { style: 'font-size:14.500px;line-height:1.7' }, 'ほねクッキーを使うと1割ほど遠くへ飛ぶ。「ブヒット！」で打てば減らないよ。バーディー以上でひとつもらえる。'),
       ...(touch ? [] : [h('h3', 'キーボード'), h('p.keys', h('kbd', 'スペース'), ' スイング　', h('kbd', '← →'), ' ねらい　', h('kbd', '↑ ↓'), ' クラブ　', h('kbd', 'M'), ' 地図　', h('kbd', 'S'), ' 回転　', h('kbd', 'T'), ' おやつ　', h('kbd', 'Esc'), ' メニュー')]),
-      h('div', { style: 'height:18px' }),
-      btn('わかった！', 'coral.wide', () => done(), { 'data-back': '1' }))),
+      h('div.foot', { style: 'padding-top:18px' }, btn('わかった！', 'coral.wide', () => done(), { 'data-back': '1' })))),
   );
 }
 
@@ -576,7 +574,7 @@ export function recordsScreen(app: App): Promise<void> {
   return ask<void>(app, (done) =>
     h('div.screen.dim', h('div.sheet.stitch',
       h('h2', 'きろく'),
-      h('div.facts', fact('最長ショット', `${Math.round(st.longest)}y`), fact('最長パット', `${st.longestPutt.toFixed(1)}m`), fact('ブヒット', st.perfect)),
+      h('div.facts', fact('最長ショット', st.longest ? `${Math.round(st.longest)}y` : '−'), fact('最長パット', st.longestPutt ? `${st.longestPutt.toFixed(1)}m` : '−'), fact('ブヒット', st.perfect)),
       h('div.facts', fact('バーディー', st.birdie), fact('イーグル', st.eagle), fact('ホールインワン', st.ace)),
       h('div.facts', fact('ラウンド', st.rounds), fact('ワンパット', st.onePutt), fact('カップ優勝', st.cups)),
       h('h3', '9ホールの自己ベスト'),
