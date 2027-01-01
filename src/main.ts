@@ -48,7 +48,7 @@ async function boot(carried: unknown): Promise<void> {
   }
   let app: App;
   try {
-    app = new App(root, carried);
+    app = new App(root, carried, cover);
   } catch (e) {
     console.error(e);
     if (cover) cover.textContent = 'このブラウザでは3Dを表示できませんでした。べつのブラウザでためしてね。';
@@ -57,12 +57,7 @@ async function boot(carried: unknown): Promise<void> {
   (window as unknown as { claude?: { hot?: Hot } }).claude?.hot?.snapshot?.(() => app.hot());
   if (import.meta.env.DEV) (window as unknown as { app: App }).app = app;
   app.start();
-  const main = app.main();
-  window.setTimeout(() => {
-    cover?.classList.add('off');
-    window.setTimeout(() => cover?.remove(), 400);
-  }, 420);
-  await main;
+  await app.main();
 }
 
 const hot = (window as unknown as { claude?: { hot?: Hot } }).claude?.hot;

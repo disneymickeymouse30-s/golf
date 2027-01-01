@@ -57,7 +57,12 @@ export class App {
   private sized = false;
   private dressed = '';
 
-  constructor(private readonly root: HTMLElement, carried: unknown) {
+  constructor(
+    private readonly root: HTMLElement,
+    carried: unknown,
+    /** 起動したときから出ているおおい。最初の場面ができたら外す */
+    private boot: HTMLElement | null,
+  ) {
     this.store = new Store(carried);
     const d = this.store.data;
     this.stage = new Stage(this.canvas, d.look, this.quality());
@@ -223,10 +228,11 @@ export class App {
 
   /** 布でおおって、そのあいだに場面を入れかえる */
   async wipe(work: () => void | Promise<void>, heavy = false): Promise<void> {
-    const el = heavy ? this.busy : this.cover;
+    const first = this.boot;
+    const el = first ?? (heavy ? this.busy : this.cover);
     if (heavy) el.classList.remove('off');
     else el.classList.add('on');
-    await new Promise((r) => window.setTimeout(r, heavy ? 360 : 140));
+    await new Promise((r) => window.setTimeout(r, first ? 30 : heavy ? 360 : 140));
     await work();
     if (heavy) await this.stage.warm();
     // 1コマ目の重い準備が終わるまで、おおったままにする
@@ -235,6 +241,10 @@ export class App {
     await this.clock.next();
     if (heavy) el.classList.add('off');
     else el.classList.remove('on');
+    if (first) {
+      this.boot = null;
+      window.setTimeout(() => first.remove(), 400);
+    }
   }
 
   toast(title: string, sub: string): void {
