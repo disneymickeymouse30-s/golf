@@ -151,7 +151,8 @@ export function buildSky(pal: Palette, seed: number, center: { x: number; z: num
         [-3.0, -0.5, 0.1, 0.75],
       ] as const
     ).map(([x, y, z, r], i) => ({
-      g: lumpy(7, 0.16, 2.4, 30 + i),
+      // 大きい玉ほど細かく。遠くにあるので、これで十分なめらか
+      g: lumpy(r > 1.1 ? 4 : 3, 0.16, 2.4, 30 + i),
       c: (_p: THREE.Vector3, n: THREE.Vector3) => new THREE.Color(1, 1, 1).multiplyScalar(0.86 + 0.16 * n.y),
       at: [x, y, z] as [number, number, number],
       scale: [r, r * 0.86, r] as [number, number, number],

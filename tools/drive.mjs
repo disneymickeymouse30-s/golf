@@ -15,7 +15,7 @@ export async function open({ w = 390, h = 844, dpr = 1, touch = true, save = nul
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
   const page = await ctx.newPage();
   const logs = [];
-  page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall|swiftshader|software/i.test(m.text())) logs.push(`[${m.type()}] ${m.text().slice(0, 900)}`); });
+  page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall|swiftshader|software|KHR_parallel/i.test(m.text())) logs.push(`[${m.type()}] ${m.text().slice(0, 900)}`); });
   page.on('pageerror', (e) => logs.push(`[pageerror] ${String(e.stack).slice(0, 1200)}`));
   if (save) await ctx.addInitScript((d) => { if (!sessionStorage.getItem('set')) { localStorage.setItem('nuipug-golf', JSON.stringify(d)); sessionStorage.setItem('set', '1'); } }, save);
   await page.goto(base);

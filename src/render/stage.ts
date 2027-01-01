@@ -130,9 +130,28 @@ export class Stage {
     this.resize(this.w, this.h);
   }
 
+  /** 前のホール。新しいホールを1回描くまで残して、同じシェーダーを使いまわす */
+  private old: World | null = null;
+  private warming = false;
+
+  /** シェーダーを裏で準備する。画面をおおっている間に呼ぶ。終わるまで描画は休む */
+  async warm(): Promise<void> {
+    this.warming = true;
+    const limit = new Promise<void>((ok) => window.setTimeout(ok, 8000));
+    try {
+      await Promise.race([this.renderer.compileAsync(this.scene, this.rig.cam).then(() => undefined), limit]);
+    } catch {
+      // 失敗しても、最初に描くときに準備される
+    }
+    this.warming = false;
+  }
+
   /** ホールを組み立てる */
   load(def: HoleDef, flip: 1 | -1, mood: Mood, pin: { x: number; z: number } | number): Terrain {
-    this.unload();
+    if (this.old) this.drop(this.old);
+    this.old = this.world;
+    this.playing = null;
+    if (this.old) this.scene.remove(this.old.root);
     const t = new Terrain(def, flip);
     const pal = PALETTES[mood];
     const root = new THREE.Group();
@@ -173,11 +192,8 @@ export class Stage {
     return t;
   }
 
-  private unload(): void {
-    const w = this.world;
-    if (!w) return;
-    this.playing = null;
-    this.scene.remove(w.root);
+  /** 使いおわったホールを片づける */
+  private drop(w: World): void {
     w.ground.dispose();
     w.root.traverse((o) => {
       if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
@@ -191,7 +207,6 @@ export class Stage {
         if (o instanceof THREE.InstancedMesh) o.dispose();
       }
     });
-    this.world = null;
   }
 
   get terrain(): Terrain {
@@ -307,7 +322,7 @@ export class Stage {
 
   frame(dt: number): void {
     const w = this.world;
-    if (!w) return;
+    if (!w || this.warming) return;
     const real = Math.min(dt, 0.1);
     let d = real;
     if (this.hitStop > 0) {
@@ -379,6 +394,10 @@ export class Stage {
     shared.seeThrough.value = isMap || rig.view.k === 'intro' ? 0 : 1;
 
     this.renderer.render(this.scene, cam);
+    if (this.old) {
+      this.drop(this.old);
+      this.old = null;
+    }
     this.adapt(dt);
   }
 

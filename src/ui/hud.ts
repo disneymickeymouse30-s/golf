@@ -142,9 +142,9 @@ export class Hud {
   }
 
   /** どの部品を出すか */
-  show(mode: 'aim' | 'swing' | 'watch' | 'map' | 'party' | 'none'): void {
+  show(mode: 'aim' | 'swing' | 'watch' | 'map' | 'party' | 'intro' | 'none'): void {
     const c = this.root.classList;
-    c.remove('m-aim', 'm-swing', 'm-watch', 'm-map', 'm-party', 'm-none');
+    c.remove('m-aim', 'm-swing', 'm-watch', 'm-map', 'm-party', 'm-intro', 'm-none');
     c.add(`m-${mode}`);
     this.panel.classList.toggle('live', mode === 'swing');
     if (mode !== 'aim') this.togglePad(false);
@@ -161,7 +161,8 @@ export class Hud {
   }
 
   setHole(no: number, par: number, yards: number, back: boolean): void {
-    this.hole.replaceChildren(h('b', no), h('p', h('span', `PAR ${par}`), h('span', `${yards}y`)), ...(back ? [h('em', 'うら')] : []));
+    this.hole.classList.toggle('back', back);
+    this.hole.replaceChildren(h('b', no), h('p', h('span', `PAR ${par}`), h('span', `${yards}y${back ? ' うら' : ''}`)));
   }
   setStroke(n: number, total: string, name: string | null): void {
     this.stroke.replaceChildren(...(name ? [h('em', name)] : []), h('span', `${n}打目`), h('b', total));

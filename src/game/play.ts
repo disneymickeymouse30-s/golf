@@ -15,7 +15,7 @@ import { caddieLine, clubShape, clubYards, firstAim, fullCarry, landing, needPow
 import { onHole, onShot } from './progress';
 import { makeRivals } from './rivals';
 import {
-  MAX_TREATS, finishTurn, flipOf, holeOf, limitOf, moodOf, nextHole, parOf, pinIndex, playerOf, startTurn, stirWind, totalToPar,
+  MAX_TREATS, START_TREATS, finishTurn, flipOf, holeOf, limitOf, moodOf, nextHole, parOf, pinIndex, playerOf, startTurn, stirWind, totalToPar,
   type BallState, type Rival, type RoundState,
 } from './round';
 import { SWING_TUNE, Swing, type SwingTune } from './swing';
@@ -73,7 +73,7 @@ export class Play implements Control {
 
   // ------------------------------------------------------------ 全体の流れ
 
-  async run(): Promise<'done' | 'quit'> {
+  async run(): Promise<'done' | 'quit' | 'other'> {
     const { s, app } = this;
     for (;;) {
       try {
@@ -85,7 +85,7 @@ export class Play implements Control {
           await this.enter();
           await this.turn();
           const after = await this.close();
-          if (after === 'quit') return 'quit';
+          if (after === 'quit') return 'other';
           if (after === 'retry') this.reset();
         }
       } catch (e) {
@@ -106,6 +106,7 @@ export class Play implements Control {
     s.turn = 0;
     s.ball = null;
     s.scores[0]![s.at] = null;
+    s.treats = s.treats.map(() => START_TREATS);
     s.seed = Math.floor(Math.random() * 1e9);
     this.app.stage.setPin(this.t.pins[pinIndex(s, holeOf(s))]!);
   }
@@ -222,6 +223,7 @@ export class Play implements Control {
     app.stage.world!.gallery.hooray(0.8);
     rig.go({ k: 'intro', t: 0, total }, true);
     this.watch(false);
+    app.hud.show('intro');
     app.audio.play('start');
     const v = rig.view as { t: number };
     await app.clock.until(() => v.t >= total || (this.taps > 0 && v.t > 0.35));

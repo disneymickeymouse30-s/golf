@@ -47,10 +47,12 @@ export function feltMaterial(o: FeltOptions = {}): THREE.MeshLambertMaterial {
     map: o.map ?? null,
     transparent: o.transparent ?? false,
   });
-  const scale = (o.scale ?? 1).toFixed(3);
-  const grain = (o.grain ?? 0.5).toFixed(3);
-  const rim = (o.rim ?? 0.35).toFixed(3);
+  // 数値は uniform で渡す。こうすると、生地の種類が違っても同じシェーダーを使いまわせる
+  const uFib = { value: new THREE.Vector4(o.scale ?? 1, o.grain ?? 0.5, o.rim ?? 0.35, o.fuzz ?? 0) };
+  const uSway = { value: o.sway ?? 0 };
   m.onBeforeCompile = (s) => {
+    s.uniforms.uFib = uFib;
+    s.uniforms.uSway = uSway;
     s.uniforms.uFelt = { value: feltTexture() };
     s.uniforms.uTime = shared.time;
     s.uniforms.uFocus = shared.focus;
@@ -62,7 +64,7 @@ export function feltMaterial(o: FeltOptions = {}): THREE.MeshLambertMaterial {
         '#include <common>',
         `#include <common>
         varying vec3 vObj; varying vec3 vObjN; varying vec3 vWorld;
-        uniform float uTime; uniform vec2 uWind;
+        uniform float uTime, uSway; uniform vec2 uWind;
         ${o.tintAttr ? 'attribute float aTint;' : ''}
         ${o.yarn ? 'varying vec3 vRaw;' : ''}`,
       )
@@ -94,7 +96,7 @@ export function feltMaterial(o: FeltOptions = {}): THREE.MeshLambertMaterial {
           #ifdef USE_INSTANCING
             ip = instanceMatrix[3].xyz;
           #endif
-          float w = (sin(uTime * 1.3 + ip.x * 0.31 + ip.z * 0.23) + 0.5 * sin(uTime * 2.7 + ip.x)) * ${o.sway.toFixed(4)};
+          float w = (sin(uTime * 1.3 + ip.x * 0.31 + ip.z * 0.23) + 0.5 * sin(uTime * 2.7 + ip.x)) * uSway;
           transformed.xz += (uWind * 0.012 + vec2(w, w * 0.6) * (0.35 + 0.1 * length(uWind))) * k * k * 0.006;
         }`
             : ''
@@ -114,7 +116,7 @@ export function feltMaterial(o: FeltOptions = {}): THREE.MeshLambertMaterial {
         `#include <common>
         varying vec3 vObj; varying vec3 vObjN; varying vec3 vWorld;
         ${o.yarn ? 'varying vec3 vRaw;' : ''}
-        uniform sampler2D uFelt; uniform vec3 uFocus; uniform float uSee; uniform vec3 uRim;
+        uniform sampler2D uFelt; uniform vec3 uFocus; uniform float uSee; uniform vec3 uRim; uniform vec4 uFib;
         vec4 feltTri(vec3 p, vec3 n) {
           vec3 b = pow(abs(n), vec3(4.0)); b /= (b.x + b.y + b.z + 1e-4);
           return texture2D(uFelt, p.zy) * b.x + texture2D(uFelt, p.xz) * b.y + texture2D(uFelt, p.xy) * b.z;
@@ -141,14 +143,14 @@ export function feltMaterial(o: FeltOptions = {}): THREE.MeshLambertMaterial {
           o.fuzz
             ? `{
           float ndv = abs(dot(normalize(vViewPosition), normalize(vNormal)));
-          float hair = smoothstep(0.4, 0.6, feltTri(vObj * ${o.fuzz.toFixed(2)}, vObjN).r);
-          if (ndv < 0.42 * hair * smoothstep(0.5, 0.2, fwidth(vObj.x + vObj.y) * ${(o.fuzz * 8).toFixed(2)})) discard;
+          float hair = smoothstep(0.4, 0.6, feltTri(vObj * uFib.w, vObjN).r);
+          if (ndv < 0.42 * hair * smoothstep(0.5, 0.2, fwidth(vObj.x + vObj.y) * uFib.w * 8.0)) discard;
         }`
             : ''
         }
-        vec4 fl = feltTri(vObj * ${scale}, vObjN);
-        vec4 fl2 = feltTri(vObj * ${scale} * 0.21 + 0.3, vObjN);
-        diffuseColor.rgb *= 1.0 + (fl.r - 0.5) * ${grain} * 1.7 + (fl2.g - 0.5) * ${grain} * 0.45;
+        vec4 fl = feltTri(vObj * uFib.x, vObjN);
+        vec4 fl2 = feltTri(vObj * uFib.x * 0.21 + 0.3, vObjN);
+        diffuseColor.rgb *= 1.0 + (fl.r - 0.5) * uFib.y * 1.7 + (fl2.g - 0.5) * uFib.y * 0.45;
         ${
           o.yarn
             ? `{
@@ -166,12 +168,12 @@ export function feltMaterial(o: FeltOptions = {}): THREE.MeshLambertMaterial {
         '#include <opaque_fragment>',
         `{
           float f = 1.0 - saturate(dot(normalize(vViewPosition), normal));
-          outgoingLight += diffuseColor.rgb * uRim * ${rim} * f * f * f * 1.6 + uRim * ${rim} * 0.05 * f * f;
+          outgoingLight += diffuseColor.rgb * uRim * uFib.z * f * f * f * 1.6 + uRim * uFib.z * 0.05 * f * f;
         }
         #include <opaque_fragment>`,
       );
   };
   m.customProgramCacheKey = () =>
-    `felt-${scale}-${grain}-${rim}-${o.seeThrough ? 1 : 0}-${o.sway ?? 0}-${o.map ? 1 : 0}-${o.tintAttr ? 1 : 0}-${o.yarn ? 1 : 0}-${o.fuzz ?? 0}`;
+    `felt-${[o.seeThrough, o.sway, o.map, o.tintAttr, o.yarn, o.fuzz].map((v) => (v ? 1 : 0)).join('')}`;
   return m;
 }

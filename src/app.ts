@@ -11,7 +11,7 @@ import type { Look } from './render/pug/pug';
 import { Stage, type Quality } from './render/stage';
 import { h, icon } from './ui/dom';
 import { Hud } from './ui/hud';
-import { closetScreen, cupIntro, howScreen, modeScreen, roundResult, settingsScreen, setupScreen, titleScreen } from './ui/screens';
+import { closetScreen, cupIntro, howScreen, modeScreen, recordsScreen, roundResult, settingsScreen, setupScreen, titleScreen } from './ui/screens';
 
 /** 画面をさわったとき・毎フレームの受け手 */
 export interface Control {
@@ -216,6 +216,7 @@ export class App {
     else el.classList.add('on');
     await new Promise((r) => window.setTimeout(r, heavy ? 360 : 140));
     await work();
+    if (heavy) await this.stage.warm();
     // 1コマ目の重い準備が終わるまで、おおったままにする
     await this.clock.next();
     await this.clock.next();
@@ -289,23 +290,28 @@ export class App {
     }
   }
 
+  /** 練習で「ほかのホールへ」を選んだら、準備の画面から始める */
+  private again = false;
+
   private async title(): Promise<void> {
     const st = this.stage;
     const d = this.store.data;
     for (;;) {
       this.audio.music('title');
       st.rig.go({ k: 'title', t: 0 });
-      const pick = await titleScreen(this);
+      const pick = this.again ? 'play' : await titleScreen(this);
       if (pick === 'resume') {
         await this.round(d.round!);
         return;
       }
+      if (pick === 'records') await recordsScreen(this);
       if (pick === 'how') await howScreen(this);
       if (pick === 'settings') await settingsScreen(this);
       if (pick === 'closet') await this.closet();
       if (pick === 'play') {
         for (;;) {
-          const mode = await modeScreen(this);
+          const mode = this.again ? 'practice' : await modeScreen(this);
+          this.again = false;
           if (!mode) break;
           const s = await setupScreen(this, mode);
           if (!s) continue;
@@ -359,7 +365,8 @@ export class App {
       this.control = null;
       this.hud.show('none');
       this.dress(d.look);
-      if (end === 'quit') {
+      if (end !== 'done') {
+        this.again = end === 'other';
         this.store.flush();
         return;
       }

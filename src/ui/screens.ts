@@ -58,7 +58,7 @@ const header = (title: string, back: () => void): HTMLElement =>
 
 // ---------------------------------------------------------------- タイトル
 
-export type TitlePick = 'play' | 'resume' | 'closet' | 'how' | 'settings';
+export type TitlePick = 'play' | 'resume' | 'closet' | 'records' | 'how' | 'settings';
 
 export function titleScreen(app: App): Promise<TitlePick> {
   const d = app.store.data;
@@ -73,7 +73,7 @@ export function titleScreen(app: App): Promise<TitlePick> {
     } else add(menu, btn('あそぶ', 'coral.big.wide', () => done('play')));
     const closet = btn('きせかえ', 'plum', () => done('closet'));
     if (fresh) closet.append(h('span.badge', fresh));
-    add(menu, h('div.pair', closet, btn('あそびかた', 'leaf', () => done('how')), btn('せってい', 'sky', () => done('settings'))));
+    add(menu, h('div.pair', closet, btn('きろく', 'mustard', () => done('records')), btn('あそびかた', 'leaf', () => done('how')), btn('せってい', 'sky', () => done('settings'))));
     const best = d.best[`f-${d.diff}`];
     const note = !app.store.lasting
       ? 'このブラウザでは記録を保存できません（閉じると消えます）'
@@ -207,9 +207,12 @@ export function setupScreen(app: App, mode: Mode): Promise<RoundState | undefine
 
 // ---------------------------------------------------------------- ホール紹介など
 
+/** うら面は左右が逆なので、説明の左と右も入れかえる */
+const mirror = (t: string): string => t.replace(/[左右]/g, (c) => (c === '左' ? '右' : '左'));
+
 export function holeCard(s: RoundState): HTMLElement {
   const x = holeOf(s);
-  return h('div.holecard', h('div.n', x.no), h('h2', x.name), h('p', `PAR ${x.par} ・ ${holeYards(x)}y${s.back ? ' ・ うら面' : ''}`), h('p.blurb', x.blurb));
+  return h('div.holecard', h('div.n', x.no), h('h2', x.name), h('p', `PAR ${x.par} ・ ${holeYards(x)}y${s.back ? ' ・ うら面' : ''}`), h('p.blurb', s.back ? mirror(x.blurb) : x.blurb));
 }
 
 export function turnCard(app: App, s: RoundState, p: number): Promise<void> {
@@ -550,6 +553,38 @@ export function howScreen(app: App): Promise<void> {
       ...(touch ? [] : [h('h3', 'キーボード'), h('p.keys', h('kbd', 'スペース'), ' スイング　', h('kbd', '← →'), ' ねらい　', h('kbd', '↑ ↓'), ' クラブ　', h('kbd', 'M'), ' 地図　', h('kbd', 'S'), ' 回転　', h('kbd', 'T'), ' おやつ　', h('kbd', 'Esc'), ' メニュー')]),
       h('div', { style: 'height:18px' }),
       btn('わかった！', 'coral.wide', () => done(), { 'data-back': '1' }))),
+  );
+}
+
+// ---------------------------------------------------------------- きろく
+
+export function recordsScreen(app: App): Promise<void> {
+  const d = app.store.data;
+  const st = d.stats;
+  const fact = (name: string, v: string | number): HTMLElement => h('div', name, h('b', v));
+  const best = (back: boolean, diff: Difficulty): string => {
+    const v = d.best[`${back ? 'b' : 'f'}-${diff}`];
+    return v === undefined ? '−' : toPar(v);
+  };
+  const cell = (key: string, par: number): HTMLElement => {
+    const v = d.holeBest[key];
+    const c = v === undefined ? '' : v - par <= -2 ? '.eg' : v === par - 1 ? '.bd' : v === par + 1 ? '.bg' : v > par ? '.db' : '';
+    return h(`td.s${c}`, h('i', v ?? ''));
+  };
+  const diffs = ['easy', 'normal', 'hard'] as const;
+  const sides = d.backOpen ? [false, true] : [false];
+  return ask<void>(app, (done) =>
+    h('div.screen.dim', h('div.sheet.stitch',
+      h('h2', 'きろく'),
+      h('div.facts', fact('最長ショット', `${Math.round(st.longest)}y`), fact('最長パット', `${st.longestPutt.toFixed(1)}m`), fact('ブヒット', st.perfect)),
+      h('div.facts', fact('バーディー', st.birdie), fact('イーグル', st.eagle), fact('ホールインワン', st.ace)),
+      h('div.facts', fact('ラウンド', st.rounds), fact('ワンパット', st.onePutt), fact('カップ優勝', st.cups)),
+      h('h3', '9ホールの自己ベスト'),
+      h('table.sc', h('tr', h('th.nm', 'コース'), ...diffs.map((k) => h('th', DIFF_NAME[k]))), ...sides.map((b) => h('tr', h('th.nm', b ? 'うら面' : 'おもて面'), ...diffs.map((k) => h('td', best(b, k)))))),
+      h('h3', 'ホールごとの最少打数'),
+      h('table.sc', h('tr', h('th.nm', 'ホール'), ...HOLES.map((x) => h('th', x.no))), h('tr', h('th.nm', 'PAR'), ...HOLES.map((x) => h('td', x.par))),
+        ...sides.map((b) => h('tr', h('th.nm', b ? 'うら面' : 'おもて面'), ...HOLES.map((x) => cell(`${b ? 'b' : 'f'}-${x.no}`, x.par))))),
+      h('div.foot', { style: 'padding-top:18px' }, btn('とじる', 'coral.wide', () => done(), { 'data-back': '1' })))),
   );
 }
 
