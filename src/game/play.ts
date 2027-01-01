@@ -245,7 +245,7 @@ export class Play implements Control {
     const direct = headingTo(b, pin);
     const moved = prev ? Math.hypot(b.x - prev.x, b.z - prev.z) : 0;
     st.world!.paws.show(0);
-    st.world!.flag.pull(this.surface === 'green');
+    st.world!.flag.pull(false);
     st.wind = s.wind;
     this.need = null;
     const first = firstAim(t, b, pin, this.surface, b.tee, () => app.clock.next());
@@ -709,6 +709,8 @@ export class Play implements Control {
     st.putt = null;
     st.world!.paws.show(0);
     st.world!.peg.visible = st.world!.peg.visible && !putt;
+    // パットは、打った瞬間に旗を抜いてもらう
+    if (putt) st.world!.flag.pull(true);
     app.hud.caddie(null);
     this.watch(false);
 

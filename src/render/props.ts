@@ -205,13 +205,13 @@ export class Flag {
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         vertexShader: 'varying float vY; void main() { vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'varying float vY; void main() { float k = smoothstep(-0.12, 0.12, vY); gl_FragColor = vec4(mix(vec3(0.05, 0.05, 0.06), vec3(0.62, 0.58, 0.5), k * k), 1.0);\n#include <colorspace_fragment>\n}',
+        fragmentShader: 'varying float vY; void main() { float k = smoothstep(-0.12, 0.12, vY); gl_FragColor = vec4(mix(vec3(0.03, 0.025, 0.03), vec3(0.2, 0.16, 0.13), k * k), 1.0);\n#include <colorspace_fragment>\n}',
       }),
     );
     inner.position.y = -0.122;
     const bottom = new THREE.Mesh(new THREE.CircleGeometry(CUP_R, 30).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x17181b }));
     bottom.position.y = -0.24;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(CUP_R + 0.008, 0.011, 8, 44).rotateX(Math.PI / 2), feltMaterial({ color: pal.stitch, grain: 0.05, rim: 0.4, scale: 4 }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(CUP_R + 0.01, 0.014, 8, 44).rotateX(Math.PI / 2), feltMaterial({ color: pal.stitch, grain: 0.05, rim: 0.4, scale: 4 }));
     ring.position.y = 0.002;
     ring.receiveShadow = true;
     this.group.add(inner, bottom, ring);

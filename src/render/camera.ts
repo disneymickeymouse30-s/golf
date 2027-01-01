@@ -41,6 +41,7 @@ export class Rig {
   private side = 1;
   private flightCut = false;
   private readonly cutPos = V();
+  private readonly from = V();
   private terrain: Terrain | null = null;
   calm = false;
 
@@ -51,6 +52,7 @@ export class Rig {
   /** 場面を切りかえる。cut ならつなぎなしで一気に */
   go(v: View, cut = false): void {
     if (v.k !== this.view.k || (v.k === 'flight' && this.view.k === 'flight' && v.t < this.view.t)) this.flightCut = false;
+    if (v.k === 'flight') this.from.copy(this.ball);
     this.view = v;
     if (cut) this.snap = true;
   }
@@ -133,13 +135,20 @@ export class Rig {
         const b = this.ball;
         if (v.putt) {
           const d = Math.hypot(this.pin.x - b.x, this.pin.z - b.z);
-          const back = 1.9 + Math.min(d, 10) * 0.13;
-          const k = smoothstep(2.4, 0.4, d);
-          // カップに近づいたら、ボールとカップの間を見る
-          P.set(b.x - s * back + c * 0.5, b.y + 0.95 + Math.min(d, 10) * 0.05, b.z + c * back + s * 0.5);
-          L.set(lerp(b.x + s * 1.2, (b.x + this.pin.x) / 2, k), b.y + 0.05, lerp(b.z - c * 1.2, (b.z + this.pin.z) / 2, k));
-          this.wantFov = portrait ? 52 : 38;
-          this.rate = 2.6;
+          const gone = Math.hypot(b.x - this.from.x, b.z - this.from.z);
+          const k = smoothstep(2.6, 0.5, d);
+          // 見る先は、ボールの少し向こう。カップに近づいたら、ボールとカップの間
+          L.set(lerp(b.x + s * 0.9, (b.x + this.pin.x) / 2, k), b.y + 0.05, lerp(b.z - c * 0.9, (b.z + this.pin.z) / 2, k));
+          this.wantFov = portrait ? 54 : 38;
+          if (gone < 2.3) {
+            // 打ってすぐは、その場で見守る
+            P.copy(this.pos);
+            this.rate = 2.4;
+            break;
+          }
+          const back = 2.2 + Math.min(d, 10) * 0.1;
+          P.set(b.x - s * back + c * 0.75, b.y + 1.15 + Math.min(d, 10) * 0.05, b.z + c * back + s * 0.75);
+          this.rate = 1.7;
           break;
         }
         const t = v.t;

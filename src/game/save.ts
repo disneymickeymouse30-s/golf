@@ -72,6 +72,21 @@ export function freshSave(): SaveData {
   };
 }
 
+/** 途中のラウンドが、そのまま続けられる形をしているか */
+function usable(r: RoundState | null | undefined): r is RoundState {
+  if (!r || r.v !== 2 || r.done) return false;
+  const int = (v: unknown, lo: number, hi: number): boolean => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
+  const { holes, players, order, scores, treats, tally, rivals, ball, wind } = r;
+  if (!Array.isArray(holes) || !holes.length || !holes.every((h) => int(h, 0, 8)) || !int(r.at, 0, holes.length - 1)) return false;
+  if (!Array.isArray(players) || !int(players.length, 1, 4)) return false;
+  const n = players.length;
+  if (![order, scores, treats, tally].every((a) => Array.isArray(a) && a.length === n) || !int(r.turn, 0, n)) return false;
+  if (!order.every((p) => int(p, 0, n - 1)) || !scores.every((s) => Array.isArray(s) && s.length === holes.length)) return false;
+  if (!Array.isArray(rivals) || !rivals.every((v) => Array.isArray(v.scores) && v.scores.length === holes.length)) return false;
+  if (ball && !(Number.isFinite(ball.x) && Number.isFinite(ball.z) && int(ball.strokes, 0, 99))) return false;
+  return Number.isFinite(wind?.speed) && Number.isFinite(wind?.yaw);
+}
+
 /** 知らない項目は捨て、足りない項目は初期値でうめる */
 export function mergeSave(raw: unknown): SaveData {
   const base = freshSave();
@@ -87,7 +102,7 @@ export function mergeSave(raw: unknown): SaveData {
   const st = (r.stats ?? {}) as Partial<Stats>;
   const nums = (o: unknown): Record<string, number> =>
     Object.fromEntries(Object.entries((o ?? {}) as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === 'number'));
-  const round = r.round && r.round.v === 2 && Array.isArray(r.round.holes) && !r.round.done ? r.round : null;
+  const round = usable(r.round) ? r.round : null;
   return {
     v: 1,
     settings: {
