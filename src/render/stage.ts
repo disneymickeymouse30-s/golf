@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, headingToDir, lerp, smoothstep } from '../core/math';
+import { clamp, headingToDir, lerp } from '../core/math';
 import { BALL_R, CUP_R, sampleAt } from '../core/physics';
 import { Terrain } from '../core/terrain';
 import type { HoleDef, Mood, ShotEvent, ShotResult, Wind } from '../core/types';
@@ -10,7 +10,7 @@ import { Gallery } from './gallery';
 import { build } from './geo';
 import { buildGround, type Ground } from './ground';
 import { PALETTES, type Palette } from './palette';
-import { Ball, BALL_VIS, Flag, GroundLine, Hoop, SlopePaws, Trail } from './props';
+import { Ball, Flag, GroundLine, Hoop, SlopePaws, Trail } from './props';
 import { Pug, type Look } from './pug/pug';
 import { furQuality } from './pug/fur';
 import { buildScenery, type Scenery } from './scenery';
@@ -77,6 +77,7 @@ export class Stage {
   private teeUp = false;
   private frames = 0;
   private slow = 0;
+  private heavy = 0;
   private readonly fog = new THREE.Fog(0xffffff, 100, 900);
   /** 自動の画質調整を許すか */
   auto = true;
@@ -381,7 +382,7 @@ export class Stage {
     this.adapt(dt);
   }
 
-  /** 重いときは解像度を少しずつ下げる */
+  /** 重いときは解像度を少しずつ下げる。それでも重ければ、画質を1段おとす */
   private adapt(dt: number): void {
     if (!this.auto || dt > 0.5) return;
     this.frames++;
@@ -391,8 +392,15 @@ export class Stage {
     this.frames = 0;
     this.slow = 0;
     const max = this.maxDpr();
+    const min = Math.min(0.9, max);
     let next = this.dpr;
-    if (ms > 24) next = Math.max(Math.min(0.9, max), this.dpr * 0.85);
+    this.heavy = ms > 27 && this.dpr <= min + 0.02 ? this.heavy + 1 : 0;
+    if (this.heavy >= 3 && this.quality !== 'low') {
+      this.heavy = 0;
+      this.setQuality(this.quality === 'high' ? 'mid' : 'low');
+      return;
+    }
+    if (ms > 24) next = Math.max(min, this.dpr * 0.85);
     else if (ms < 17.4 && this.dpr < max) next = Math.min(max, this.dpr * 1.06);
     if (Math.abs(next - this.dpr) > 0.02) {
       this.dpr = next;
@@ -458,8 +466,6 @@ export class Stage {
   /** インパクトの飾り */
   impact(perfect: boolean, power: number, putt: boolean): void {
     const at = this.ball.pos.clone();
-    const dir = headingToDir(0);
-    void dir;
     if (putt) {
       if (perfect) this.fx.spray({ kind: 'spark', n: 5, at, up: 0.5, out: 0.7, size: 0.09, life: 0.4, g: 0, colors: [0xffffff, 0xffe27a], spin: 3 });
       return;
@@ -494,4 +500,3 @@ export class Stage {
   }
 }
 
-export { BALL_VIS, smoothstep };

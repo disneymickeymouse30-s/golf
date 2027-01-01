@@ -8,13 +8,12 @@ import { qualityOf, simulate, type Stroke } from '../core/physics';
 import { dropPoint, headingTo, scoreName, toPar } from '../core/rules';
 import type { Terrain } from '../core/terrain';
 import type { ShotEvent, ShotResult, Surface } from '../core/types';
-import { coatById } from '../render/pug/coats';
 import { wearById } from '../render/pug/wear';
 import { holeCard, holeResult, multiHole, pauseMenu, turnCard } from '../ui/screens';
 import { Quit } from './clock';
 import { caddieLine, clubShape, clubYards, firstAim, fullCarry, landing, needPower, pickRange, playsLike, rollPath } from './guide';
 import { onHole, onShot } from './progress';
-import { RIVALS, makeRivals } from './rivals';
+import { makeRivals } from './rivals';
 import {
   MAX_TREATS, finishTurn, flipOf, holeOf, limitOf, moodOf, nextHole, parOf, pinIndex, playerOf, startTurn, stirWind, totalToPar,
   type BallState, type Rival, type RoundState,
@@ -440,6 +439,8 @@ export class Play implements Control {
       if (sw.tap(t - LAG)) this.strike();
       else if ((before === 'up' || before === 'fall') && sw.phase !== before) {
         this.app.audio.play('set');
+        // ヒュッという音が、インパクトのすこし前に一番大きくなるように
+        if (this.club !== PUTTER) this.app.audio.play('swing', { power: sw.power, delay: Math.max(0, sw.hitTime - t + LAG - 0.24) });
         this.buzz(8);
       }
       return true;
@@ -695,7 +696,7 @@ export class Play implements Control {
 
   /** ボールが止まるまで見送って、反応する */
   private async flight(): Promise<void> {
-    const { s, app, t } = this;
+    const { s, app } = this;
     const st = app.stage;
     const { st: stroke, r } = this.hit!;
     const b = s.ball!;
@@ -798,7 +799,6 @@ export class Play implements Control {
       await this.beat(great || on ? 1.5 : 1.15);
     }
     this.phase = 'none';
-    void t;
   }
 
   /** 弾む・水に落ちるなど、途中の出来事 */
@@ -1044,9 +1044,7 @@ export class Play implements Control {
 
     if (this.phase === 'swing') {
       const sw = this.swing!;
-      const before = sw.phase;
       const hit = sw.update(now);
-      if (before !== sw.phase && sw.phase === 'down') app.audio.play('swing', { power: sw.power });
       const putt = this.club === PUTTER;
       pug.swing = sw.lift;
       pug.swingAmp = putt ? lerp(0.16, 0.34, sw.power || sw.pos) : 1;
@@ -1096,6 +1094,3 @@ export class Play implements Control {
     }
   }
 }
-
-export const rivalCount = RIVALS.length;
-export const coatName = (id: string): string => coatById(id).name;
