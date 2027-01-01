@@ -16,7 +16,7 @@ await Promise.all(jobs.map(async (j) => {
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !m.text().includes('GPU stall')) logs.push(m.text().slice(0, 1500)); });
   page.on('pageerror', (e) => logs.push(String(e.stack).slice(0, 1500)));
   await page.goto(`${base}tools/view.html?${j.q}`);
-  await page.waitForFunction(() => document.title === 'done', null, { timeout: 90000 }).catch((e) => logs.push(String(e)));
+  await page.waitForFunction(() => document.title === 'done', null, { timeout: 30000 }).catch((e) => logs.push(String(e)));
   await page.screenshot({ path: j.out });
   console.log(j.out, await page.evaluate(() => window.__done), logs.slice(0, 4).join('\n'));
   await page.close();

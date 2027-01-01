@@ -249,7 +249,8 @@ export class Terrain {
         const ef = Math.max(c.b.f0 - f, 0, f - c.b.f1);
         const far = Math.hypot(ex, ef);
         if (far > FAR && far > 0) continue;
-        if (far > d) continue;
+        // 枠の外なら、そこまでの距離より近くなることはない
+        if (far > 0 && far > d) continue;
         const e = c.sd(mx, f);
         if (e < d) {
           d = e;

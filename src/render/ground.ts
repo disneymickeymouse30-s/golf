@@ -274,6 +274,7 @@ function groundMaterial(
       uFelt: { value: feltTexture() },
       uGrid: { value: new THREE.Vector4(t.x0, t.z0, 1 / (t.nx * CELL), 1 / (t.nz * CELL)) },
       uTee: { value: new THREE.Vector2(t.tee.x, t.tee.z) },
+      uSunXZ: { value: new THREE.Vector2(pal.sunDir[0], pal.sunDir[2]).normalize() },
       uCup: u.uCup,
       uRead: u.uRead,
       cRough: col(pal.rough),
@@ -301,7 +302,7 @@ function groundMaterial(
         `#include <common>
         varying vec3 vW; varying vec3 vWN;
         uniform sampler2D uA, uB, uFelt;
-        uniform vec4 uGrid; uniform vec2 uTee; uniform vec3 uCup; uniform float uRead;
+        uniform vec4 uGrid; uniform vec2 uTee, uSunXZ; uniform vec3 uCup; uniform float uRead;
         uniform vec3 cRough, cRough2, cDeep, cFairA, cFairB, cFringe, cGreen, cGreen2, cSand, cSand2, cTeeA, cTeeB, cTape, cDeepWater;
         uniform vec3 cQuilt[7];
         float gBake = 1.0;
@@ -353,14 +354,17 @@ function groundMaterial(
         float dF = A.r, dG = A.g, dB = A.b, dW = A.a, dT = Bd.r, dO = mix(40.0, Bd.g, inside);
         float f1 = texture2D(uFelt, P * 0.31).r - 0.5;
         float f2 = texture2D(uFelt, P * 1.37 + 0.37).r - 0.5;
+        // 日の当たる側を少しずらして引き、毛足に立体感を出す
+        float emb = (f1 - texture2D(uFelt, P * 0.31 + uSunXZ * 0.0055).r + 0.5) * 1.1
+                  + (f2 - texture2D(uFelt, P * 1.37 + 0.37 + uSunXZ * 0.006).r + 0.5) * 0.9;
         float blot = texture2D(uFelt, P * 0.021).g - 0.5;
         float blot2 = texture2D(uFelt, P * 0.09 + 0.2).g - 0.5;
-        float fib = f1 * 0.9 + f2 * 1.1;
+        float fib = f1 * 1.1 + f2 * 1.2 - emb * 0.9;
 
         // ラフ: けば立った厚手のフェルト
         vec3 c = mix(cRough, cRough2, clamp(0.5 + blot * 1.5 + blot2 * 0.5, 0.0, 1.0));
         c = mix(c, cDeep, smoothstep(${(DEEP_FROM - 1.5).toFixed(1)}, ${(DEEP_FROM + 1.5).toFixed(1)}, dF + blot2 * 2.0) * 0.85);
-        c *= 1.0 + fib * 0.85;
+        c *= 1.0 + fib * 1.15;
         float press = 1.0;
 
         // コースの外: パッチワーク
@@ -371,10 +375,10 @@ function groundMaterial(
 
         // フェアウェイ: 刈り跡が帯になった生地
         float cF = cover(dF);
-        press *= 1.0 - 0.34 * smoothstep(0.75, 0.0, dF) * (1.0 - cF);
+        press *= 1.0 - 0.34 * smoothstep(0.75, 0.0, dF) * (1.0 - cF) * smoothstep(${FRINGE.toFixed(2)}, ${(FRINGE + 0.6).toFixed(2)}, dG);
         vec2 sd = normalize(vec2(0.25, 1.0));
         float band = stripe(dot(P, sd) / 15.0, clamp(fwidth(P.y) / 7.5, 0.015, 0.5));
-        vec3 fc = mix(cFairA, cFairB, band) * (1.0 + fib * 0.34 + blot2 * 0.1);
+        vec3 fc = mix(cFairA, cFairB, band) * (1.0 + fib * 0.72 + blot2 * 0.12);
         fc *= 1.0 + 0.1 * smoothstep(-0.5, 0.0, dF);
         c = mix(c, fc, cF);
 
@@ -389,13 +393,13 @@ function groundMaterial(
         // カラーとグリーン
         float cR = cover(dG - ${FRINGE.toFixed(2)});
         press *= mix(1.0 - 0.25 * smoothstep(0.5, 0.0, dG - ${FRINGE.toFixed(2)}), 1.0, cR);
-        c = mix(c, cFringe * (1.0 + fib * 0.4), cR);
+        c = mix(c, cFringe * (1.0 + fib * 0.7), cR);
         float cG = cover(dG);
         press *= mix(1.0 - 0.3 * smoothstep(0.45, 0.0, dG) * cR, 1.0, cG);
         vec2 gp = mat2(0.8, 0.6, -0.6, 0.8) * P;
         float chk = abs(stripe(gp.x / 5.0, 0.03) - stripe(gp.y / 5.0, 0.03));
         float weave = texture2D(uFelt, P * 0.45).b - 0.5;
-        vec3 gc = mix(cGreen, cGreen2, chk) * (1.0 + fib * 0.16 + weave * 0.05);
+        vec3 gc = mix(cGreen, cGreen2, chk) * (1.0 + fib * 0.34 + weave * 0.06);
         gc *= 1.0 + 0.08 * smoothstep(-0.4, 0.0, dG);
         if (uRead > 0.01) {
           // 傾き読み: 急なところほど暖色、等高線は 4cm ごとの糸

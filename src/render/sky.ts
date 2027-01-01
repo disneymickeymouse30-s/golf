@@ -151,7 +151,7 @@ export function buildSky(pal: Palette, seed: number, center: { x: number; z: num
         [-3.0, -0.5, 0.1, 0.75],
       ] as const
     ).map(([x, y, z, r], i) => ({
-      g: lumpy(3, 0.1, 2.2, 30 + i),
+      g: lumpy(7, 0.16, 2.4, 30 + i),
       c: (_p: THREE.Vector3, n: THREE.Vector3) => new THREE.Color(1, 1, 1).multiplyScalar(0.86 + 0.16 * n.y),
       at: [x, y, z] as [number, number, number],
       scale: [r, r * 0.86, r] as [number, number, number],
@@ -159,7 +159,7 @@ export function buildSky(pal: Palette, seed: number, center: { x: number; z: num
   );
   const rng = makeRng(seed * 13 + 3);
   const count = 13;
-  const cloudMat = feltMaterial({ vertexColors: true, color: pal.cloud, scale: 0.3, grain: 0.18, rim: 0.5 });
+  const cloudMat = feltMaterial({ vertexColors: true, color: pal.cloud, scale: 0.3, grain: 0.18, rim: 0.5, fuzz: 1 });
   const clouds = new THREE.InstancedMesh(puff, cloudMat, count);
   clouds.frustumCulled = false;
   const spots: { a: number; r: number; y: number; s: number; w: number }[] = [];
@@ -188,7 +188,7 @@ export function buildSky(pal: Palette, seed: number, center: { x: number; z: num
         const x = Math.sin(a) * c.r + Math.sin(t * 0.3 + c.w) * 1.5;
         const z = Math.cos(a) * c.r;
         const y = c.y + Math.sin(t * 0.45 + c.w) * 1.4;
-        q.setFromAxisAngle(up, a + Math.PI / 2);
+        q.setFromAxisAngle(up, a + Math.sin(c.w) * 0.5);
         m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(c.s, c.s, c.s));
         clouds.setMatrixAt(i, m4);
         linePos.set([x, y + c.s * 1.2, z, Math.sin(a) * c.r, 420, z], i * 6);

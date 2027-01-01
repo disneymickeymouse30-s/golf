@@ -31,6 +31,8 @@ export interface FeltOptions {
   tintAttr?: boolean;
   /** 毛糸を巻いた筋をつける */
   yarn?: boolean;
+  /** 輪郭を毛羽立たせる。値は毛の粗さ（1m あたり） */
+  fuzz?: number;
 }
 
 /**
@@ -93,7 +95,7 @@ export function feltMaterial(o: FeltOptions = {}): THREE.MeshLambertMaterial {
             ip = instanceMatrix[3].xyz;
           #endif
           float w = (sin(uTime * 1.3 + ip.x * 0.31 + ip.z * 0.23) + 0.5 * sin(uTime * 2.7 + ip.x)) * ${o.sway.toFixed(4)};
-          transformed.xz += (uWind * 0.012 + vec2(w, w * 0.6) * (0.35 + 0.1 * length(uWind))) * k * k * 0.05;
+          transformed.xz += (uWind * 0.012 + vec2(w, w * 0.6) * (0.35 + 0.1 * length(uWind))) * k * k * 0.006;
         }`
             : ''
         }
@@ -135,6 +137,15 @@ export function feltMaterial(o: FeltOptions = {}): THREE.MeshLambertMaterial {
         }`
             : ''
         }
+        ${
+          o.fuzz
+            ? `{
+          float ndv = abs(dot(normalize(vViewPosition), normalize(vNormal)));
+          float hair = smoothstep(0.4, 0.6, feltTri(vObj * ${o.fuzz.toFixed(2)}, vObjN).r);
+          if (ndv < 0.42 * hair * smoothstep(0.5, 0.2, fwidth(vObj.x + vObj.y) * ${(o.fuzz * 8).toFixed(2)})) discard;
+        }`
+            : ''
+        }
         vec4 fl = feltTri(vObj * ${scale}, vObjN);
         vec4 fl2 = feltTri(vObj * ${scale} * 0.21 + 0.3, vObjN);
         diffuseColor.rgb *= 1.0 + (fl.r - 0.5) * ${grain} * 1.7 + (fl2.g - 0.5) * ${grain} * 0.45;
@@ -161,6 +172,6 @@ export function feltMaterial(o: FeltOptions = {}): THREE.MeshLambertMaterial {
       );
   };
   m.customProgramCacheKey = () =>
-    `felt-${scale}-${grain}-${rim}-${o.seeThrough ? 1 : 0}-${o.sway ?? 0}-${o.map ? 1 : 0}-${o.tintAttr ? 1 : 0}-${o.yarn ? 1 : 0}`;
+    `felt-${scale}-${grain}-${rim}-${o.seeThrough ? 1 : 0}-${o.sway ?? 0}-${o.map ? 1 : 0}-${o.tintAttr ? 1 : 0}-${o.yarn ? 1 : 0}-${o.fuzz ?? 0}`;
   return m;
 }

@@ -452,7 +452,9 @@ export class Pug {
     const inMouth = this.anim === 'run' || this.anim === 'zoomies';
     if (c.grip > 0.5) {
       const amp = this.swingAmp;
-      const a = this.swing >= 0 ? this.swing * 1.92 * amp : this.swing * 2.0 * amp;
+      // 構えたときはボールの少し後ろに置く（ボールが隠れないように）
+      const rest = 0.15 * smoothstep(-0.12, 0, this.swing);
+      const a = (this.swing >= 0 ? this.swing * 1.92 * amp : this.swing * 2.0 * amp) + rest;
       const wr = this.swing >= 0 ? smoothstep(0.3, 1, this.swing) * 0.85 * amp * amp : -smoothstep(0.25, 1, -this.swing) * 0.7 * amp * amp;
       this.qA.setFromAxisAngle(AXIS, a);
       const hand = this.vA.subVectors(HAND0, PIVOT).applyQuaternion(this.qA).add(PIVOT);

@@ -19,8 +19,8 @@ function treeGeometry(kind: TreeKind, hi: boolean, pal: Palette): THREE.BufferGe
   const parts: Part[] = [];
   switch (kind) {
     case 'pom':
-      parts.push(trunk, { g: lumpy(hi ? 5 : 2, 0.16, 2.6, 3), c: ao(0xffffff, 2.6, 7), tint: 1, at: [0, 5, 0], scale: [2.55, 2.35, 2.55] });
-      if (hi) parts.push({ g: lumpy(3, 0.14, 2.6, 8), c: ao(0xffffff, 3, 7), tint: 1, at: [1.5, 3.9, 0.9], scale: 1.05 });
+      parts.push(trunk, { g: lumpy(hi ? 9 : 3, 0.16, 2.6, 3), c: ao(0xffffff, 2.6, 7), tint: 1, at: [0, 5, 0], scale: [2.55, 2.35, 2.55] });
+      if (hi) parts.push({ g: lumpy(6, 0.14, 2.6, 8), c: ao(0xffffff, 3, 7), tint: 1, at: [1.5, 3.9, 0.9], scale: 1.05 });
       break;
     case 'cone': {
       parts.push({ ...trunk, scale: [1, 0.62, 1], at: [0, 1.05, 0] });
@@ -101,6 +101,7 @@ class Grove {
       sway: leafy ? 1 : 0,
       side: kind === 'cone' ? THREE.DoubleSide : THREE.FrontSide,
       yarn: kind === 'yarn',
+      fuzz: kind === 'pom' ? 1.1 : 0,
     });
     this.hi = new THREE.InstancedMesh(treeGeometry(kind, true, pal), mat, trees.length);
     this.lo = new THREE.InstancedMesh(treeGeometry(kind, false, pal), mat, trees.length);
