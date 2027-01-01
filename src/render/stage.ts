@@ -162,6 +162,7 @@ export class Stage {
     this.hemi.intensity = pal.hemiPower;
     this.fog.color.set(pal.fog);
     shared.rim.value.set(pal.night ? 0xaab4ff : 0xffffff);
+    this.renderer.setClearColor(pal.quilt[1]!);
     this.rig.bind(t);
     this.setPin(typeof pin === 'number' ? t.pins[pin % t.pins.length]! : pin);
     this.lodAt.set(1e9, 0, 0);

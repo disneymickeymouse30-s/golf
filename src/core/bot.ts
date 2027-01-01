@@ -1,6 +1,6 @@
 import { angleDelta, clamp, makeRng, type Rng } from './math';
 import { CLUBS, PUTTER, PUTT_RANGES, clubCarry, lieFor, suggestPuttRange } from './clubs';
-import { CUP_R, simulate, type Stroke } from './physics';
+import { simulate, type Stroke } from './physics';
 import { headingTo } from './rules';
 import type { Terrain } from './terrain';
 import type { ShotResult, Wind } from './types';
@@ -133,9 +133,4 @@ export function humanize(st: Stroke, skill: BotSkill, seed: number): Stroke {
     timing: clamp(gauss(rng) * skill.timing, -0.99, 0.99),
     seed,
   };
-}
-
-/** パットの読みを1本だけ計算（やさしいモードのガイド線用） */
-export function puttReaches(dist: number): boolean {
-  return dist > CUP_R;
 }

@@ -1,3 +1,4 @@
+import { toYard } from './math';
 import type { HoleDef } from './types';
 
 // 「おさいほうカントリークラブ」9ホール。すべてこのゲームのために描き起こしたコース。
@@ -392,3 +393,4 @@ export function holeLength(h: HoleDef): number {
   for (let i = 1; i < pts.length; i++) d += Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]);
   return d;
 }
+export const holeYards = (h: HoleDef): number => Math.round(toYard(holeLength(h)));

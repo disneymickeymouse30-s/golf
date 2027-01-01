@@ -73,7 +73,8 @@ export class Swing {
   tap(t: number): boolean {
     this.update(t);
     if (this.phase === 'up' || this.phase === 'fall') {
-      if (t - this.t0 < 0.05) return false;
+      // はじめのタップの指の揺れを、2回目と数えない
+      if (this.phase === 'up' && t - this.t0 < 0.05) return false;
       this.power = clamp(this.pos, 0.02, 1);
       const back = this.power / this.tune.down;
       const wait = Math.max(0, MIN_RETURN - back);

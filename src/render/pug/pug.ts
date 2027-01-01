@@ -126,6 +126,9 @@ export class Pug {
   swing = 0;
   swingAmp = 1;
   swinging = false;
+  /** 構えたとき、クラブをボールの手前で止めておく度合い。インパクトでは 0 にする */
+  rest = 1;
+  private putter = false;
   /** しっぽに力をためている度合い */
   charge = 0;
   /** 見つめる先（世界座標）。null ならポーズまかせ */
@@ -168,6 +171,7 @@ export class Pug {
   }
 
   setClub(s: ClubShape): void {
+    this.putter = s === 'putter';
     for (const [k, m] of this.clubs) m.visible = k === s;
   }
 
@@ -356,7 +360,7 @@ export class Pug {
           rate: 7,
           p: pose({
             hipY: 0.17 + br * 0.003, hipP: -0.06, hipZ: -0.04,
-            lfx: 0.17, lfz: 0.27, lfy: 0.07, lfp: -0.9, rfx: -0.17, rfz: 0.27, rfy: 0.07, rfp: -0.9,
+            lfx: 0.18, lfz: 0.235, lfy: 0.06, lfp: -0.5, rfx: -0.18, rfz: 0.235, rfy: 0.06, rfp: -0.5,
             lhx: lerp(0.19, 0.34, wv), lhy: lerp(0.15, 0.66 + Math.sin(c * 11) * 0.05, wv), lhz: lerp(0.2, 0.12, wv),
             rhx: -0.19, rhy: 0.15, rhz: 0.2,
             hdP: 0.0 + br * 0.014, hdR: Math.max(look * this.tilt, 0) + Math.min(look * this.tilt, 0), hdW: look * 0.12,
@@ -453,7 +457,7 @@ export class Pug {
     if (c.grip > 0.5) {
       const amp = this.swingAmp;
       // 構えたときはボールの少し後ろに置く（ボールが隠れないように）
-      const rest = 0.15 * smoothstep(-0.12, 0, this.swing);
+      const rest = (this.putter ? 0.36 : 0.22) * this.rest;
       const a = (this.swing >= 0 ? this.swing * 1.92 * amp : this.swing * 2.0 * amp) + rest;
       const wr = this.swing >= 0 ? smoothstep(0.3, 1, this.swing) * 0.85 * amp * amp : -smoothstep(0.25, 1, -this.swing) * 0.7 * amp * amp;
       this.qA.setFromAxisAngle(AXIS, a);

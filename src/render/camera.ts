@@ -21,6 +21,9 @@ export class Rig {
   /** 画面下の操作パネルが隠す高さの割合。主役が隠れないように見上げ角を変える */
   bottom = 0.25;
   top = 0.08;
+  /** 横長の画面で、右の札をよけて主役を左へずらす量（画面幅に対する割合） */
+  shift = 0;
+  private shiftNow = 0;
   ball = V();
   pug = V();
   pin = V();
@@ -50,6 +53,11 @@ export class Rig {
     if (v.k !== this.view.k || (v.k === 'flight' && this.view.k === 'flight' && v.t < this.view.t)) this.flightCut = false;
     this.view = v;
     if (cut) this.snap = true;
+  }
+
+  /** 上から見た地図で、画面の上になる方角 */
+  get mapYaw(): number {
+    return this.view.k === 'map' ? this.view.yaw - (this.cam.aspect > 1.15 ? Math.PI / 2 : 0) : 0;
   }
 
   kick(a: number): void {
@@ -180,10 +188,8 @@ export class Rig {
       }
       case 'cheer': {
         const a = v.yaw + Math.sin(v.t * 0.5) * 0.3;
-        const d = portrait ? 2.75 : 2.6;
-        P.set(this.pug.x + Math.sin(a) * d, this.pug.y + 0.72, this.pug.z + Math.cos(a) * d);
-        L.set(this.pug.x, this.pug.y + 0.56 - this.bottom * 0.42, this.pug.z);
         this.wantFov = portrait ? 50 : 40;
+        this.portraitOf(a, portrait ? 2.75 : 2.6, 1.3, 0.12, P, L);
         this.rate = 5;
         break;
       }
@@ -192,16 +198,18 @@ export class Rig {
         this.rate = 60;
         break;
       case 'map': {
+        // 横長の画面では、ホールを横に寝かせて（左がティー、右がグリーン）大きく見せる
+        const lay = this.cam.aspect > 1.15;
         const mx = (this.ball.x + v.target.x) / 2;
         const mz = (this.ball.z + v.target.z) / 2;
         const len = Math.max(26, Math.hypot(v.target.x - this.ball.x, v.target.z - this.ball.z));
         this.wantFov = 32;
         const vis = Math.max(0.3, 1 - this.bottom - this.top - 0.08);
         const t = Math.tan((this.wantFov * Math.PI) / 360);
-        const need = Math.max((len * 1.08) / vis, (34 / this.cam.aspect) * 1.0);
+        const need = lay ? Math.max((len * 1.3) / this.cam.aspect, 62 / vis, len * 0.3) : Math.max((len * 1.08) / vis, 34 / this.cam.aspect);
         const H = need / (2 * t);
-        const s = Math.sin(v.yaw);
-        const c = Math.cos(v.yaw);
+        const s = Math.sin(this.mapYaw);
+        const c = Math.cos(this.mapYaw);
         // パネルの分だけ中心を下げる
         const sh = ((this.bottom - this.top) / 2) * need;
         const cx = mx - s * sh;
@@ -223,15 +231,22 @@ export class Rig {
         break;
       }
       case 'closet': {
-        const d = (portrait ? 3.1 : 2.5) * v.zoom;
-        P.set(this.pug.x + Math.sin(v.yaw) * d, this.pug.y + 0.78, this.pug.z + Math.cos(v.yaw) * d);
-        L.set(this.pug.x, this.pug.y + 0.5 - this.bottom * 0.95, this.pug.z);
         this.wantFov = portrait ? 46 : 38;
+        this.portraitOf(v.yaw, 2.5 * v.zoom, 1.3, 0.1, P, L);
         this.rate = 9;
         break;
       }
     }
     void dt;
+  }
+
+  /** パグの全身を、札に隠れていない範囲のまん中に写す。a は写す側の角度、tall は写したい高さ (m) */
+  private portraitOf(a: number, near: number, tall: number, top: number, P: THREE.Vector3, L: THREE.Vector3): void {
+    const k = 2 * Math.tan((this.wantFov * Math.PI) / 360);
+    const d = Math.max(near, tall / Math.max(0.2, 1 - this.bottom - top) / k);
+    const y = this.pug.y + 0.56 - ((this.bottom - top) / 2) * d * k;
+    P.set(this.pug.x + Math.sin(a) * d, this.pug.y + 0.72, this.pug.z + Math.cos(a) * d);
+    L.set(this.pug.x, y, this.pug.z);
   }
 
   /** ホール紹介: グリーンの上からティーまで、コースをさかのぼって飛ぶ */
@@ -346,7 +361,13 @@ export class Rig {
       this.cam.fov = this.fov;
       this.cam.updateProjectionMatrix();
     }
-    void h;
+    const slide = this.shiftNow + (this.shift - this.shiftNow) * (1 - Math.exp(-7 * dt));
+    if (Math.abs(slide - this.shiftNow) > 1e-5 || slide !== 0) {
+      this.shiftNow = Math.abs(slide) < 1e-4 && this.shift === 0 ? 0 : slide;
+      const w = h * this.cam.aspect;
+      if (this.shiftNow === 0) this.cam.clearViewOffset();
+      else this.cam.setViewOffset(w, h, this.shiftNow * w, 0, w, h);
+    }
   }
 
   /** 次の見送りで、左右どちらから撮るか */
