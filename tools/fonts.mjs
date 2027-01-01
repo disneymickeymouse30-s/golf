@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import subsetFont from 'subset-font';
 
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
-const files = ['index.html', ...walk('src').filter((f) => f.endsWith('.ts'))];
+const files = ['game.html', ...walk('src').filter((f) => f.endsWith('.ts'))];
 // コメントの漢字まで入れないように、コメントを取りのぞいてから数える
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
 const chars = new Set(files.map((f) => strip(readFileSync(f, 'utf8'))).join(''));

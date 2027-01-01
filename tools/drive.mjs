@@ -9,7 +9,7 @@ export async function open({ w = 390, h = 844, dpr = 1, touch = true, save = nul
   if (!base) {
     server = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname, base: './', server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error', optimizeDeps: { include: ['three'] } });
     await server.listen();
-    base = server.resolvedUrls.local[0];
+    base = server.resolvedUrls.local[0] + 'game.html';
   }
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });

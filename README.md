@@ -10,10 +10,10 @@
 
 ## 遊びかた
 
-`docs/index.html` をブラウザで開くだけです。1つのファイルに全部入っていて、インストールも通信もいりません。
+`index.html` をブラウザで開くだけです。1つのファイルに全部入っていて、インストールも通信もいりません。
 スマホ（縦でも横でも）とパソコンの両方で遊べます。
 
-GitHub Pages で公開するときは、リポジトリの Settings → Pages で、このブランチの `/docs` フォルダーを選びます。
+GitHub Pages では、公開する場所に `/ (root)` と `/docs` のどちらを選んでも動きます（同じ完成版が両方に入っています）。
 
 ### 打ちかた
 
@@ -70,11 +70,12 @@ GitHub Pages で公開するときは、リポジトリの Settings → Pages �
 npm install
 npm run dev     # 手元で動かす
 npm test        # ルール・弾道・コース・音のテスト
-npm run build   # 型を調べて、docs/index.html を作る
+npm run build   # 型を調べて、index.html と docs/index.html を作る
 ```
 
 | 場所 | 中身 |
 | --- | --- |
+| `game.html` | 開発用の入口。**直すのはこちら**で、`index.html` は完成品なので直接は直さない |
 | `src/core` | 弾道、地形、コース、ルール。画面に関わらない計算だけ |
 | `src/game` | 1打の流れ、ラウンドの進行、記録、大会のライバル |
 | `src/render` | three.js の描画。フェルトの地面、パグ、木や小物、カメラ |
